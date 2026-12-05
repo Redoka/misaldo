@@ -15,7 +15,8 @@ import java.util.Date;
 @Service
 public class JwtService {
 
-    private final String SECRET = "MiSaldo_Clave_JWT_Segura_2026_123456789";
+    //private final String SECRET = "MiSaldo_Clave_JWT_Segura_2026_123456789";
+    private String SECRET = System.getenv("JWT_SECRET");
 
     private Key getSignKey() {
         byte[] keyBytes = SECRET.getBytes(StandardCharsets.UTF_8);
