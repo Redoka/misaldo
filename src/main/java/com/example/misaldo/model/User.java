@@ -8,6 +8,7 @@ public class User {
     private String password;
     private String email;
     private float defaultPercent;
+    private Salary idSalario;
 
     public User() {
     }
@@ -50,6 +51,14 @@ public class User {
 
     public void setDefaultPercent(float defaultPercent) {
         this.defaultPercent = defaultPercent;
+    }
+
+    public Salary getIdSalario() {
+        return idSalario;
+    }
+
+    public void setIdSalario(Salary idSalario) {
+        this.idSalario = idSalario;
     }
 
 }

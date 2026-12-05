@@ -1,5 +1,6 @@
 package com.example.misaldo.controller;
 
+import com.example.misaldo.model.Salary;
 import org.springframework.stereotype.Repository;
 
 import com.example.misaldo.model.User;
@@ -21,7 +22,9 @@ public class UserController {
 
     public User findByUsername(String username) {
 
-        String sql = "SELECT id, username, password, email, porcentaje_por_defecto FROM usuario WHERE username = ?";
+        String sql = "SELECT u.id, u.username, u.password, u.email, u.porcentaje_por_defecto, s.id, s.descripcion, s.cantidad FROM usuario u \n"
+                + "Left Join salario s ON s.id = u.id_salario \n"
+                + "WHERE u.username = ?";
 
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
 
@@ -31,11 +34,16 @@ public class UserController {
 
             if (rs.next()) {
                 User user = new User();
-                user.setId(rs.getInt("id"));
-                user.setUsername(rs.getString("username"));
-                user.setPassword(rs.getString("password"));
-                user.setEmail(rs.getString("email"));
-                user.setDefaultPercent(rs.getFloat("porcentaje_por_defecto"));
+                user.setId(rs.getInt("u.id"));
+                user.setUsername(rs.getString("u.username"));
+                user.setPassword(rs.getString("u.password"));
+                user.setEmail(rs.getString("u.email"));
+                user.setDefaultPercent(rs.getFloat("u.porcentaje_por_defecto"));
+
+                user.setIdSalario(new Salary());
+                user.getIdSalario().setId(rs.getInt("s.id"));
+                user.getIdSalario().setDescripcion(rs.getString("s.descripcion"));
+                user.getIdSalario().setCantidad(rs.getInt("s.cantidad"));
                 return user;
             }
 
@@ -46,8 +54,10 @@ public class UserController {
         return null;
     }
 
-    public boolean login(User user) {
-        String sql = "SELECT id, username, password, email, porcentaje_por_defecto FROM usuario WHERE username = ? and password = ?";
+    public User login(User user) {
+        String sql = "SELECT u.id, u.username, u.password, u.email, u.porcentaje_por_defecto, s.id, s.descripcion, s.cantidad FROM usuario u \n"
+                + "Left Join salario s ON s.id = u.id_salario \n"
+                + " WHERE u.username = ? and u.password = ?";
 
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
 
@@ -58,22 +68,29 @@ public class UserController {
 
             if (rs.next()) {
                 User u = new User();
-                u.setId(rs.getInt("id"));
-                u.setUsername(rs.getString("username"));
-                u.setPassword(rs.getString("password"));
-                u.setEmail(rs.getString("email"));
-                u.setDefaultPercent(rs.getFloat("porcentaje_por_defecto"));
-                return true;
+                u.setId(rs.getInt("u.id"));
+                u.setUsername(rs.getString("u.username"));
+                u.setPassword(rs.getString("u.password"));
+                u.setEmail(rs.getString("u.email"));
+                u.setDefaultPercent(rs.getFloat("u.porcentaje_por_defecto"));
+
+                u.setIdSalario(new Salary());
+                u.getIdSalario().setId(rs.getInt("s.id"));
+                u.getIdSalario().setDescripcion(rs.getString("s.descripcion"));
+                u.getIdSalario().setCantidad(rs.getInt("s.cantidad"));
+                return u;
             }
 
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return false;
+        return null;
     }
 
     public User getUserById(int id) {
-        String sql = "SELECT id, username, password, email, porcentaje_por_defecto FROM usuario WHERE id = ?";
+        String sql = "SELECT u.id, u.username, u.password, u.email, u.porcentaje_por_defecto, s.id, s.descripcion, s.cantidad FROM usuario u \n"
+                + "Left Join salario s ON s.id = u.id_salario \n"
+                + "WHERE u.id = ?";
 
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
 
@@ -83,11 +100,16 @@ public class UserController {
 
             if (rs.next()) {
                 User user = new User();
-                user.setId(rs.getInt("id"));
-                user.setUsername(rs.getString("username"));
-                user.setPassword(rs.getString("password"));
-                user.setEmail(rs.getString("email"));
-                user.setDefaultPercent(rs.getFloat("porcentaje_por_defecto"));
+                user.setId(rs.getInt("u.id"));
+                user.setUsername(rs.getString("u.username"));
+                user.setPassword(rs.getString("u.password"));
+                user.setEmail(rs.getString("u.email"));
+                user.setDefaultPercent(rs.getFloat("u.porcentaje_por_defecto"));
+
+                user.setIdSalario(new Salary());
+                user.getIdSalario().setId(rs.getInt("s.id"));
+                user.getIdSalario().setDescripcion(rs.getString("s.descripcion"));
+                user.getIdSalario().setCantidad(rs.getFloat("s.cantidad"));
                 return user;
             }
 
@@ -107,6 +129,50 @@ public class UserController {
             ps.setString(1, user.getUsername());
             ps.setString(2, user.getPassword());
             ps.setString(3, user.getEmail());
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updateUser(User user) {
+
+        String sql = "UPDATE usuario SET username = ?, email = ?, porcentaje_por_defecto = ?, id_salario = ? WHERE id = ?";
+
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, user.getUsername());
+            ps.setString(2, user.getEmail());
+            ps.setFloat(3, user.getDefaultPercent());
+
+            if (user.getIdSalario() != null && user.getIdSalario().getId() > 0) {
+                ps.setInt(4, user.getIdSalario().getId());
+            } else {
+                ps.setNull(4, java.sql.Types.INTEGER);
+            }
+
+            ps.setInt(5, user.getId());
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updatePassword(int id, String currentPassword, String newPassword) {
+
+        String sql = "UPDATE usuario SET password = ? WHERE id = ? AND password = ?";
+
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, newPassword);
+            ps.setInt(2, id);
+            ps.setString(3, currentPassword);
 
             return ps.executeUpdate() > 0;
 

@@ -1,11 +1,14 @@
 package com.example.misaldo.api;
 
 import com.example.misaldo.controller.TransactionController;
+import com.example.misaldo.controller.UserController;
 import com.example.misaldo.model.Transaction;
+import com.example.misaldo.model.User;
 import com.example.utiles.JsonUtil;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,22 +17,35 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-/**
- *
- * @author Alejandro
- */
 @RestController
 @RequestMapping("/transactions")
 public class TransactionAPI {
 
     private final TransactionController transactionController;
+    private final UserController userController;
 
-    public TransactionAPI(TransactionController transactionController) {
+    public TransactionAPI(TransactionController transactionController, UserController userController) {
         this.transactionController = transactionController;
+        this.userController = userController;
+    }
+
+    @GetMapping("/period/{idPeriodo}")
+    public String getTransactionsByPeriod(
+            @PathVariable int idPeriodo,
+            Authentication authentication) {
+
+        String username = authentication.getName();
+
+        User user = userController.findByUsername(username);
+
+        Integer idUsuario = user.getId();
+
+        List<Transaction> transactions
+                = transactionController.getTransactionsByBudget(idPeriodo, idUsuario);
+
+        JsonUtil ju = new JsonUtil();
+
+        return ju.toPrettyJson(transactions);
     }
 
     // Obtener todas las transacciones de un usuario

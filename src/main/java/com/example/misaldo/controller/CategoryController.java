@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.example.misaldo.controller;
 
 import com.example.misaldo.model.Category;
@@ -31,7 +27,7 @@ public class CategoryController {
 
     private static String fields = " c.id, c.id_usuario, c.nombre, c.tipo, tc.descripcion ";
     private static String leftJoinType = "\n LEFT JOIN tipo_categoria tc ON tc.id_tipo = c.tipo \n";
-    private static String whereClausule = "\n WHERE id_usuario = ? AND id_usuario = 2 \n";
+    private static String whereClausule = "\n WHERE id_usuario = ? OR id_usuario IS NULL \n";
 
     public List<Category> getCategories(int idUsuario) {
 
@@ -93,25 +89,50 @@ public class CategoryController {
         return c;
     }
 
+    public Category getCategoryByNameAndId(int id, String nombre) {
+        Category c = new Category();
+        String sql = "SELECT " + fields + " FROM categoria c" + leftJoinType
+                + " WHERE c.id_usuario = ? AND c.nombre = ?";
+
+        //System.out.println("Consulta de Categorias ----> "  + sql);
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            ps.setString(2, nombre);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+
+                    c.setId(rs.getInt("id"));
+                    c.setIdUsuario(rs.getInt("id_usuario"));
+                    c.setNombre(rs.getString("nombre"));
+
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("ERROR: something fails searching cards", e);
+        }
+
+        return c;
+    }
+
     public boolean setCategory(Category c) {
         boolean b = false;
 
-        String sql = "INSERT INTO categoria (id, id_usuario, nombre, tipo)\n"
-                + "VALUES (?, ?, ?, ?)\n"
+        String sql = "INSERT INTO categoria (id, id_usuario, nombre)\n"
+                + "VALUES (?, ?, ?)\n"
                 + "ON DUPLICATE KEY UPDATE\n"
                 + "    id_usuario = VALUES(id_usuario),\n"
-                + "    nombre = VALUES(nombre),\n"
-                + "    tipo = VALUES(tipo)";
+                + "    nombre = VALUES(nombre)";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
 
             if (c.getId() == 0) {
-                ps.setNull(1, Types.INTEGER); // ID = NULL
+                ps.setNull(1, Types.INTEGER);
             } else {
                 ps.setInt(1, c.getId());
             }
             ps.setInt(2, c.getIdUsuario());
             ps.setString(3, c.getNombre());
-            ps.setInt(4, c.getTipo().getIdTipo());
 
             b = ps.executeUpdate() > 0;
 
@@ -125,7 +146,7 @@ public class CategoryController {
 
         boolean b = false;
 
-        String sql = "DELETE FROM categoria WHERE id = ?";
+        String sql = "DELETE FROM categoria WHERE id = ? AND id_usuario IS NOT NULL";
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setInt(1, idCategory);

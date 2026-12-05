@@ -1,17 +1,14 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.example.misaldo.api;
 
 import com.example.misaldo.controller.PeriodController;
+import com.example.misaldo.controller.SalaryController;
+import com.example.misaldo.controller.UserController;
+import com.example.misaldo.model.User;
 import com.example.misaldo.model.budget;
 import com.example.utiles.JsonUtil;
-
-import java.util.List;
- 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -23,9 +20,13 @@ import org.springframework.web.bind.annotation.*;
 public class PeriodAPI {
 
     private final PeriodController periodController;
+    private final SalaryController salaryController;
+    private final UserController userController;
 
-    public PeriodAPI(PeriodController periodController) {
+    public PeriodAPI(PeriodController periodController, SalaryController salaryController, UserController userController) {
         this.periodController = periodController;
+        this.salaryController = salaryController;
+        this.userController = userController;
     }
 
     // Obtener todos los presupuestos de un usuario
@@ -54,7 +55,27 @@ public class PeriodAPI {
 
     // Crear o actualizar un periodo
     @PostMapping("/save")
-    public ResponseEntity<String> setPeriod(@RequestBody budget period) {
+    public ResponseEntity<String> setPeriod(
+            @RequestBody budget period,
+            Authentication authentication) {
+
+        User user = userController.findByUsername(authentication.getName());
+
+        period.getIdSalario().setIdUsuario(user);
+
+        if (period.getIdSalario().getFechaCobrado() != null && period.getIdSalario().getFechaCobrado().trim().isEmpty()) {
+            period.getIdSalario().setFechaCobrado(null);
+        }
+
+        int idSTemp = salaryController.getSalarieId(period.getIdSalario());
+
+        if (idSTemp != 0) {
+            period.getIdSalario().setId(idSTemp);
+        }
+
+        if (period.getIdSalario().getId() == 0) {
+            salaryController.setSalary(period.getIdSalario());
+        }
 
         boolean saved = periodController.setPeriod(period);
 

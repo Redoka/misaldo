@@ -4,16 +4,18 @@
  */
 package com.example.misaldo.controller;
 
-import com.example.misaldo.model.Category;
-import com.example.misaldo.model.CategoryType;
 import com.example.misaldo.model.budget;
 import com.example.misaldo.model.Salary;
 import com.example.misaldo.model.User;
+import com.example.utiles.FechaUtil;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -29,6 +31,7 @@ import org.springframework.stereotype.Repository;
 public class PeriodController {
 
     Configuration conf = new Configuration();
+    FechaUtil u = new FechaUtil();
 
     @Autowired
     private DataSource dataSource;
@@ -36,7 +39,7 @@ public class PeriodController {
     private static String fields = " p.id, p.id_usuario, u.username, p.nombre, p.fecha_inicio, p.fecha_fin, p.estado, p.id_salario, s.cantidad, p.ahorro, p.ahorrado, p.a_gastar, p.restante, p.restante_anterior ";
     private static String leftJoinType = "\n INNER JOIN usuario u ON u.id = p.id_usuario \n"
             + " LEFT JOIN salario s ON s.id = p.id_salario\n";
-    private static String whereClausule = "\n WHERE id_usuario = ?\n";
+    private static String whereClausule = "\n WHERE p.id_usuario = ?\n";
 
     public List<budget> getPeriods(int idUsuario) {
         List<budget> l = new ArrayList();
@@ -56,8 +59,15 @@ public class PeriodController {
                     p.getIdUsuario().setId(rs.getInt("p.id_usuario"));
                     p.getIdUsuario().setUsername(rs.getString("u.username"));
                     p.setNombre(rs.getString("p.nombre"));
-                    p.setFechaInicio(rs.getDate("p.fecha_inicio"));
-                    p.setFechaFin(rs.getDate("p.fecha_fin"));
+
+                    SimpleDateFormat formato = new SimpleDateFormat("dd-MM-yyyy");
+
+                    Date fechaInicio = rs.getDate("p.fecha_inicio");
+                    Date fechaFin = rs.getDate("p.fecha_fin");
+
+                    p.setFechaInicio(fechaInicio != null ? formato.format(fechaInicio) : null);
+                    p.setFechaFin(fechaFin != null ? formato.format(fechaFin) : null);
+
                     p.setEstado(rs.getString("p.estado"));
                     p.setIdSalario(new Salary());
                     p.getIdSalario().setId(rs.getInt("p.id_salario"));
@@ -78,13 +88,13 @@ public class PeriodController {
 
         return l;
     }
-    
+
     public budget getPeriodById(int idUser, int id) {
         budget p = new budget();
         String sql = "SELECT " + fields + " FROM presupuesto p" + leftJoinType
-                + whereClausule + "AND id = ?";
+                + whereClausule + "AND p.id = ?";
 
-        //System.out.println("Consulta de presupuesto por id ----> "  + sql);
+        System.out.println("Consulta de presupuesto por id ----> " + sql);
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idUser);
             ps.setInt(2, id);
@@ -96,8 +106,15 @@ public class PeriodController {
                     p.getIdUsuario().setId(rs.getInt("p.id_usuario"));
                     p.getIdUsuario().setUsername(rs.getString("u.username"));
                     p.setNombre(rs.getString("p.nombre"));
-                    p.setFechaInicio(rs.getDate("p.fecha_inicio"));
-                    p.setFechaFin(rs.getDate("p.fecha_fin"));
+
+                    SimpleDateFormat formato = new SimpleDateFormat("dd-MM-yyyy");
+
+                    Date fechaInicio = rs.getDate("p.fecha_inicio");
+                    Date fechaFin = rs.getDate("p.fecha_fin");
+
+                    p.setFechaInicio(fechaInicio != null ? formato.format(fechaInicio) : null);
+                    p.setFechaFin(fechaFin != null ? formato.format(fechaFin) : null);
+
                     p.setEstado(rs.getString("p.estado"));
                     p.setIdSalario(new Salary());
                     p.getIdSalario().setId(rs.getInt("p.id_salario"));
@@ -115,6 +132,85 @@ public class PeriodController {
         }
 
         return p;
+    }
+
+    public float getPreviousPeriodId(int idUser, String fecha) {
+
+        String sql = "SELECT restante FROM presupuesto "
+                + "WHERE id_usuario = ? "
+                + "AND fecha_inicio < ? "
+                + "ORDER BY fecha_inicio DESC "
+                + "LIMIT 1";
+
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            DateTimeFormatter formato = DateTimeFormatter.ISO_LOCAL_DATE;
+
+            LocalDate fechaConvertida = LocalDate.parse(fecha, formato);
+
+            ps.setInt(1, idUser);
+            ps.setDate(2, java.sql.Date.valueOf(fechaConvertida));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getFloat("restante");
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("ERROR: searching previous budget", e);
+        }
+
+        return 0;
+    }
+
+    public int getPreviousId(int idUser, String fecha) {
+
+        String sql = "SELECT id FROM presupuesto "
+                + "WHERE id_usuario = ? "
+                + "AND fecha_inicio < ? "
+                + "AND fecha_fin IS NULL "
+                + "ORDER BY fecha_inicio DESC "
+                + "LIMIT 1";
+
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            DateTimeFormatter formato = DateTimeFormatter.ISO_LOCAL_DATE;
+
+            LocalDate fechaConvertida = LocalDate.parse(fecha, formato);
+
+            ps.setInt(1, idUser);
+            ps.setDate(2, java.sql.Date.valueOf(fechaConvertida));
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id");
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("ERROR: searching previous budget", e);
+        }
+
+        return 0;
+    }
+
+    public float getProgressById(int id) {
+        String sql = "Select restante from presupuesto Where id = ?";
+
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getFloat("restante");
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("ERROR: searching previous budget", e);
+        }
+
+        return 0;
     }
 
     public boolean setPeriod(budget p) {
@@ -145,22 +241,96 @@ public class PeriodController {
 
             ps.setInt(2, p.getIdUsuario().getId());
             ps.setString(3, p.getNombre());
-            ps.setString(4, String.valueOf(p.getFechaInicio()));
-            ps.setString(5, p.getFechaFin() != null ? String.valueOf(p.getFechaFin()) : "");
+            ps.setDate(4, u.convertirFecha(p.getFechaInicio()));
+            if (p.getFechaFin() != null && !p.getFechaFin().isBlank()) {
+                LocalDate fechaFin = LocalDate.parse(
+                        p.getFechaFin(),
+                        DateTimeFormatter.ofPattern("dd-MM-yyyy")
+                );
+
+                ps.setDate(5, java.sql.Date.valueOf(fechaFin));
+            } else {
+                ps.setNull(5, Types.DATE);
+            }
             ps.setString(6, p.getEstado());
-            ps.setNull(7, Types.INTEGER);
+            ps.setInt(7, p.getIdSalario().getId());
             ps.setFloat(8, p.getPorcentajeAhorro());
-            ps.setFloat(9, p.getAhorrado());
-            ps.setFloat(10, p.getaGastar());
-            ps.setFloat(11, p.getRestante());
-            ps.setFloat(12, p.getRestanteAnterior());
+
+            // Campos calculados
+            float ahorrado = (p.getIdSalario().getCantidad() * p.getPorcentajeAhorro()) / 100;
+            float aGastar = p.getIdSalario().getCantidad() - ahorrado;
+            float restanteAnterior = 0;
+            if (p.getId() == 0) {
+                restanteAnterior = getPreviousPeriodId(p.getIdUsuario().getId(), p.getFechaInicio());
+            }
+            float restante = aGastar + restanteAnterior;
+            if (p.getId() > 0) {
+                restante += getTotalTransactions(p.getId());
+            }
+            ps.setFloat(9, ahorrado);
+            ps.setFloat(10, aGastar);
+            ps.setFloat(11, restante);
+            ps.setFloat(12, restanteAnterior);
 
             b = ps.executeUpdate() > 0;
+
+            if (b && p.getId() == 0) {
+                int idTemp = getPreviousId(p.getIdUsuario().getId(), p.getFechaInicio());
+                updatePeriodEndDate(idTemp, p.getFechaInicio());
+
+            }
 
         } catch (SQLException e) {
             throw new RuntimeException("Error guardando presupuesto", e);
         }
         return b;
+    }
+
+    public boolean updatePeriodEndDate(int id, String fecha) {
+        String sql = "UPDATE presupuesto SET fecha_fin = ? WHERE id = ?";
+
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            LocalDate fechaFinal = LocalDate.parse(fecha).minusDays(1);
+
+            ps.setDate(1, java.sql.Date.valueOf(fechaFinal));
+            ps.setInt(2, id);
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error actualizando fecha final del presupuesto", e);
+        }
+    }
+
+    public float getTotalTransactions(int idPresupuesto) {
+
+        String sql = "Select t.cantidad, t.id_tipo From transaccion t\n"
+                + "Inner JOIN presupuesto p On t.id_periodo = p.id\n"
+                + "Where p.id = ?";
+
+        float quantity = 0;
+
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idPresupuesto);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+
+                    if (rs.getInt("t.id_tipo") == 1) {
+                        quantity = quantity - rs.getFloat("t.cantidad");
+                    } else {
+                        quantity = quantity + rs.getFloat("t.cantidad");
+                    }
+
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("ERROR: something fails searching total transactions", e);
+        }
+
+        return quantity;
+
     }
 
     public boolean deletePeriod(int id) {
@@ -176,6 +346,32 @@ public class PeriodController {
 
         } catch (SQLException e) {
             throw new RuntimeException("Error borrando el presupuesto", e);
+        }
+        return b;
+    }
+
+    public boolean changeProgress(int id, float quantity, int type) {
+        boolean b = false;
+
+        String sql = "UPDATE presupuesto set restante = ? where id = ?";
+        float updateProgress = 0;
+        if (type == 2) {
+            updateProgress = getProgressById(id) + quantity;
+            System.out.println("ESTA SUMANDO " + type + " ESTE ES EL TIPO");
+        } else {
+            updateProgress = getProgressById(id) - quantity;
+            System.out.println("ESTA RESTANDO " + type + " ESTE ES EL TIPO");
+        }
+
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setFloat(1, updateProgress);
+            ps.setInt(2, id);
+
+            b = ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error guardando presupuesto", e);
         }
         return b;
     }

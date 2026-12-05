@@ -11,7 +11,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import javax.sql.DataSource;
@@ -48,6 +51,7 @@ public class SalaryController {
 
                     s.setId(rs.getInt("id"));
                     s.setIdUsuario(new User());
+                    s.setDescripcion(rs.getString("descripcion"));
                     s.getIdUsuario().setId(rs.getInt("id_usuario"));
                     s.setCantidad(rs.getFloat("cantidad"));
                     s.setFechaCobrado(rs.getString("fecha_cobrado"));
@@ -74,7 +78,7 @@ public class SalaryController {
         //System.out.println("Consulta de salarios por presupuesto ----> "  + sql);
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idUsuario);
-            ps.setInt(1, idPresupuesto);
+            ps.setInt(2, idPresupuesto);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
 
@@ -83,7 +87,8 @@ public class SalaryController {
                     s.setId(rs.getInt("id"));
                     s.setIdUsuario(new User());
                     s.getIdUsuario().setId(rs.getInt("id_usuario"));
-                    s.setCantidad(rs.getFloat("nombre"));
+                    s.setDescripcion(rs.getString("descripcion"));
+                    s.setCantidad(rs.getFloat("cantidad"));
                     s.setFechaCobrado(rs.getString("fecha_cobrado"));
 
                     l.add(s);
@@ -111,7 +116,8 @@ public class SalaryController {
                     s.setId(rs.getInt("id"));
                     s.setIdUsuario(new User());
                     s.getIdUsuario().setId(rs.getInt("id_usuario"));
-                    s.setCantidad(rs.getFloat("nombre"));
+                    s.setDescripcion(rs.getString("descripcion"));
+                    s.setCantidad(rs.getFloat("cantidad"));
                     s.setFechaCobrado(rs.getString("fecha_cobrado"));
 
                 }
@@ -122,6 +128,29 @@ public class SalaryController {
         }
 
         return s;
+    }
+
+    public int getSalarieId(Salary sal) {
+
+        String sql = "SELECT id FROM salario \n"
+                + "WHERE descripcion = ? AND cantidad = ? AND id_usuario = ?";
+
+        //System.out.println("Consulta de salario ----> "  + sql);
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, sal.getDescripcion());
+            ps.setFloat(2, sal.getCantidad());
+            ps.setInt(3, sal.getIdUsuario().getId());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id");
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("ERROR: something fails serching salary", e);
+        }
+
+        return 0;
     }
 
     public boolean setSalary(Salary s) {
@@ -135,7 +164,7 @@ public class SalaryController {
                 + "    id_usuario = VALUES(id_usuario),\n"
                 + "    fecha_cobrado = VALUES(fecha_cobrado)";
 
-        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             if (s.getId() == 0) {
                 ps.setNull(1, Types.INTEGER);
@@ -146,9 +175,24 @@ public class SalaryController {
             ps.setString(2, s.getDescripcion());
             ps.setFloat(3, s.getCantidad());
             ps.setInt(4, s.getIdUsuario().getId());
-            ps.setString(5, s.getFechaCobrado());
+
+            if (s.getFechaCobrado() == null || s.getFechaCobrado().isBlank()) {
+               ps.setTimestamp(5, Timestamp.valueOf(LocalDateTime.now()));
+            } else {
+                ps.setTimestamp(5, Timestamp.valueOf(
+                        s.getFechaCobrado() + " 00:00:00"
+                ));
+            }
 
             b = ps.executeUpdate() > 0;
+
+            if (b && s.getId() == 0) {
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) {
+                        s.setId(rs.getInt(1));
+                    }
+                }
+            }
 
         } catch (SQLException e) {
             throw new RuntimeException("Error guardando salario", e);
@@ -172,6 +216,80 @@ public class SalaryController {
             throw new RuntimeException("Error borrando el salario", e);
         }
         return b;
+    }
+
+    public int saveRecurrentSalary(Salary salary) {
+
+        String updateSql = "UPDATE salario SET descripcion = ?, cantidad = ? WHERE id = ? AND id_usuario = ?";
+
+        String insertSql = "INSERT INTO salario (descripcion, cantidad, id_usuario, fecha_cobrado) VALUES (?, ?, ?, ?)";
+
+        String userSql = "UPDATE usuario SET id_salario = ? WHERE id = ?";
+
+        try (Connection conn = dataSource.getConnection()) {
+
+            conn.setAutoCommit(false);
+
+            try {
+                int salaryId = salary.getId();
+
+                if (salaryId > 0) {
+
+                    try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
+                        ps.setString(1, salary.getDescripcion());
+                        ps.setFloat(2, salary.getCantidad());
+                        ps.setInt(3, salaryId);
+                        ps.setInt(4, salary.getIdUsuario().getId());
+
+                        if (ps.executeUpdate() == 0) {
+                            throw new SQLException("El salario no existe o no pertenece al usuario");
+                        }
+                    }
+
+                } else {
+
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            insertSql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+
+                        ps.setString(1, salary.getDescripcion());
+                        ps.setFloat(2, salary.getCantidad());
+                        ps.setInt(3, salary.getIdUsuario().getId());
+                        ps.setString(4, salary.getFechaCobrado());
+
+                        ps.executeUpdate();
+
+                        try (ResultSet rs = ps.getGeneratedKeys()) {
+                            if (!rs.next()) {
+                                throw new SQLException("No se ha podido obtener el ID del salario");
+                            }
+
+                            salaryId = rs.getInt(1);
+                        }
+                    }
+                }
+
+                try (PreparedStatement ps = conn.prepareStatement(userSql)) {
+                    ps.setInt(1, salaryId);
+                    ps.setInt(2, salary.getIdUsuario().getId());
+
+                    if (ps.executeUpdate() == 0) {
+                        throw new SQLException("No se ha podido actualizar el usuario");
+                    }
+                }
+
+                conn.commit();
+                return salaryId;
+
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setAutoCommit(true);
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error guardando el salario recurrente", e);
+        }
     }
 
 }

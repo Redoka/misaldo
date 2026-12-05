@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.example.misaldo.api;
 
 import com.example.misaldo.controller.SalaryController;
@@ -10,6 +6,7 @@ import com.example.misaldo.model.Salary;
 import com.example.misaldo.model.User;
 import com.example.utiles.JsonUtil;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -101,5 +98,18 @@ public class SalaryAPI {
         }
 
         return ResponseEntity.notFound().build();
+    }
+
+    @PostMapping("/recurrent")
+    public ResponseEntity<?> saveRecurrentSalary(@RequestBody Salary salary) {
+
+        try {
+            int id = salaryController.saveRecurrentSalary(salary);
+
+            return ResponseEntity.ok(Map.of("id", id));
+
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 }

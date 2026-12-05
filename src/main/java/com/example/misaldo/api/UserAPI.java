@@ -1,18 +1,17 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.example.misaldo.api;
 
 import com.example.misaldo.controller.UserController;
+import com.example.misaldo.jwt.JwtService;
 import com.example.misaldo.model.User;
 import com.example.utiles.JsonUtil;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserAPI {
 
     private final UserController userController;
+    private final JwtService jw;
 
-    public UserAPI(UserController userController) {
+    public UserAPI(UserController userController, JwtService jw) {
         this.userController = userController;
+        this.jw = jw;
     }
 
     @GetMapping("user/{id}")
@@ -38,19 +39,18 @@ public class UserAPI {
     }
 
     @PostMapping("login")
-    public ResponseEntity<String> login(@RequestBody User user) {
+    public ResponseEntity<?> login(@RequestBody User user) {
 
-        boolean registered = userController.login(user);
+        User loggedUser = userController.login(user);
 
-        if (registered) {
-            return ResponseEntity
-                    .status(HttpStatus.CREATED)
-                    .body("Usuario registrado correctamente");
+        if (loggedUser != null) {
+            String token = jw.generateToken(loggedUser);
+            return ResponseEntity.ok(token);
         }
 
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body("No se ha podido registrar el usuario");
+                .status(HttpStatus.UNAUTHORIZED)
+                .body("Usuario o contraseña incorrectos");
     }
 
     @PostMapping("register")
@@ -67,6 +67,38 @@ public class UserAPI {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body("No se ha podido registrar el usuario");
+    }
+
+    @PutMapping("/update")
+    public ResponseEntity<String> updateUser(@RequestBody User user) {
+
+        boolean updated = userController.updateUser(user);
+
+        if (updated) {
+            return ResponseEntity.ok("Usuario actualizado correctamente");
+        }
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body("No se ha podido actualizar el usuario");
+    }
+
+    @PutMapping("/update-password")
+    public ResponseEntity<String> updatePassword(@RequestBody Map<String, String> data) {
+
+        int id = Integer.parseInt(data.get("id"));
+        String currentPassword = data.get("currentPassword");
+        String newPassword = data.get("newPassword");
+
+        boolean updated = userController.updatePassword(id, currentPassword, newPassword);
+
+        if (updated) {
+            return ResponseEntity.ok("Contraseña actualizada correctamente");
+        }
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body("La contraseña actual es incorrecta o no se ha podido actualizar");
     }
 
     @DeleteMapping("delete/{id}")

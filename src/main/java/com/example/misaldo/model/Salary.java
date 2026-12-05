@@ -47,7 +47,7 @@ public class Salary {
         return idUsuario;
     }
 
-    public void setIdUsuario(User idUsurio) {
+    public void setIdUsuario(User idUsuario) {
         this.idUsuario = idUsuario;
     }
 

@@ -1,10 +1,7 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.example.misaldo.api;
 
 import com.example.misaldo.controller.CategoryController;
+import com.example.misaldo.controller.TransactionController;
 import com.example.misaldo.model.Category;
 import com.example.utiles.JsonUtil;
 import java.util.List;
@@ -27,9 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class CategoryAPI {
 
     private final CategoryController categoryController;
+    private final TransactionController transactionController;
 
-    public CategoryAPI(CategoryController categoryController) {
+    public CategoryAPI(CategoryController categoryController, TransactionController transactionController) {
         this.categoryController = categoryController;
+        this.transactionController = transactionController;
     }
 
     // Obtener todas las categorías de un usuario
@@ -76,8 +75,9 @@ public class CategoryAPI {
 
     // Eliminar una categoría
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<String> deleteCategory(
-            @PathVariable int id) {
+    public ResponseEntity<String> deleteCategory(@PathVariable int id) {
+
+        transactionController.updateTransactionsCategory(id);
 
         boolean deleted = categoryController.deleteCategory(id);
 
