@@ -46,19 +46,11 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!--
-        <dependency>
-            <groupId>com.example</groupId>
-            <artifactId>utiles</artifactId>
-            <version>1.0.0</version>
-        </dependency>-->
         
         <dependency>
             <groupId>com.example</groupId>
             <artifactId>utiles</artifactId>
             <version>1.0.0</version>
-            <scope>system</scope>
-            <systemPath>${project.basedir}/lib/utiles-1.0.0.jar</systemPath>
         </dependency>
 
         <dependency>

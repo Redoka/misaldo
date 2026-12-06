@@ -1,9 +1,15 @@
-
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 
 WORKDIR /app
 
 COPY . .
+
+RUN mvn -B install:install-file \
+    -Dfile=lib/utiles-1.0.0.jar \
+    -DgroupId=com.example \
+    -DartifactId=utiles \
+    -Dversion=1.0.0 \
+    -Dpackaging=jar
 
 RUN mvn -B clean package -DskipTests
 
