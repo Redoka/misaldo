@@ -43,8 +43,13 @@ public class UserAPI {
 
         User loggedUser = userController.login(user);
 
+        System.out.println("Usuario encontrado: " + (loggedUser != null));
+
         if (loggedUser != null) {
             String token = jw.generateToken(loggedUser);
+
+            System.out.println("Token generado: " + (token != null && !token.isEmpty()));
+
             return ResponseEntity.ok(token);
         }
 
