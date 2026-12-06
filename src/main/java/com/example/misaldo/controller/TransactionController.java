@@ -248,6 +248,8 @@ public class TransactionController {
                             t.getIdTipo()
                     );
                 }
+
+                pc.actualizarPresupuestosPosteriores(t.getIdPeriodo().getIdUsuario().getId(),t.getIdPeriodo().getId());
             }
 
         } catch (SQLException e) {

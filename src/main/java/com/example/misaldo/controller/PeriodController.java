@@ -280,6 +280,10 @@ public class PeriodController {
 
             }
 
+            if (b && p.getId() > 0) {
+                actualizarPresupuestosPosteriores(p.getIdUsuario().getId(),p.getId());
+            }
+
         } catch (SQLException e) {
             throw new RuntimeException("Error guardando presupuesto", e);
         }
@@ -374,5 +378,75 @@ public class PeriodController {
             throw new RuntimeException("Error guardando presupuesto", e);
         }
         return b;
+    }
+
+    public void actualizarPresupuestosPosteriores(int idUsuario, int idPresupuesto) {
+
+        String sqlAnterior = "SELECT fecha_inicio, restante "
+                + "FROM presupuesto WHERE id = ? AND id_usuario = ?";
+
+        String sqlPosteriores = "SELECT id, a_gastar "
+                + "FROM presupuesto "
+                + "WHERE id_usuario = ? AND fecha_inicio > ? "
+                + "ORDER BY fecha_inicio ASC";
+
+        String sqlActualizar = "UPDATE presupuesto "
+                + "SET restante_anterior = ?, restante = ? "
+                + "WHERE id = ?";
+
+        try (Connection conn = dataSource.getConnection()) {
+
+            java.sql.Date fechaInicio;
+            float restanteAnterior;
+
+            try (PreparedStatement ps = conn.prepareStatement(sqlAnterior)) {
+
+                ps.setInt(1, idPresupuesto);
+                ps.setInt(2, idUsuario);
+
+                try (ResultSet rs = ps.executeQuery()) {
+
+                    if (!rs.next()) {
+                        throw new RuntimeException("Presupuesto no encontrado");
+                    }
+
+                    fechaInicio = rs.getDate("fecha_inicio");
+                    restanteAnterior = rs.getFloat("restante");
+                }
+            }
+
+            try (PreparedStatement ps = conn.prepareStatement(sqlPosteriores)) {
+
+                ps.setInt(1, idUsuario);
+                ps.setDate(2, fechaInicio);
+
+                try (ResultSet rs = ps.executeQuery()) {
+
+                    while (rs.next()) {
+
+                        int id = rs.getInt("id");
+                        float aGastar = rs.getFloat("a_gastar");
+
+                        float transacciones = getTotalTransactions(id);
+
+                        float restante = aGastar + restanteAnterior + transacciones;
+
+                        try (PreparedStatement update = conn.prepareStatement(sqlActualizar)) {
+
+                            update.setFloat(1, restanteAnterior);
+                            update.setFloat(2, restante);
+                            update.setInt(3, id);
+
+                            update.executeUpdate();
+                        }
+
+                        restanteAnterior = restante;
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error actualizando presupuestos posteriores", e);
+        }
     }
 }
