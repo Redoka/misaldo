@@ -44,7 +44,8 @@ public class PeriodController {
     public List<budget> getPeriods(int idUsuario) {
         List<budget> l = new ArrayList();
         String sql = "SELECT " + fields + " FROM presupuesto p" + leftJoinType
-                + whereClausule;
+                + whereClausule 
+                + "ORDER BY p.fecha_inicio DESC";
 
         //System.out.println("Consulta de Periodos ----> "  + sql);
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {

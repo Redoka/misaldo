@@ -86,21 +86,12 @@ public class TransactionController {
 
         List<Transaction> l = new ArrayList<>();
 
-        String sql = "SELECT "
-                + "t.id AS id_transaccion, "
-                + "t.id_periodo, "
-                + "t.id_categoria, "
-                + "tc.descripcion AS tipo_categoria, "
-                + "t.descripcion AS descripcion_transaccion, "
-                + "t.cantidad, "
-                + "t.id_tipo, "
-                + "t.fecha, "
-                + "p.nombre AS nombre_presupuesto "
-                + "FROM transaccion t "
-                + "LEFT JOIN tipo_categoria tc ON tc.id_tipo = t.id_tipo "
-                + "INNER JOIN presupuesto p ON p.id = t.id_periodo "
-                + "WHERE p.id_usuario = ? "
-                + "AND t.id_periodo = ?";
+        String sql = "SELECT t.id AS id_transaccion, t.id_periodo, t.id_categoria, tc.descripcion AS tipo_categoria, \n"
+                + "t.descripcion AS descripcion_transaccion, t.cantidad, t.id_tipo, t.fecha, p.nombre AS nombre_presupuesto \n"
+                + "FROM transaccion t \n"
+                + "LEFT JOIN tipo_categoria tc ON tc.id_tipo = t.id_tipo \n"
+                + "INNER JOIN presupuesto p ON p.id = t.id_periodo \n"
+                + "WHERE p.id_usuario = ? AND t.id_periodo = ? \n";
 
         System.out.println("Consulta de transacciones ----> " + sql);
 
