@@ -146,7 +146,10 @@ public class PeriodController {
 
             DateTimeFormatter formato = DateTimeFormatter.ISO_LOCAL_DATE;
 
-            LocalDate fechaConvertida = LocalDate.parse(fecha, formato);
+            LocalDate fechaConvertida = LocalDate.parse(
+                    fecha,
+                    DateTimeFormatter.ofPattern("dd-MM-yyyy")
+            );
 
             ps.setInt(1, idUser);
             ps.setDate(2, java.sql.Date.valueOf(fechaConvertida));
