@@ -52,8 +52,7 @@ public class TransactionAPI {
     @GetMapping("/user/{idUsuario}")
     public String getTransactions(@PathVariable int idUsuario) {
 
-        List<Transaction> transactions
-                = transactionController.getTransactions(idUsuario);
+        List<Transaction> transactions = transactionController.getTransactions(idUsuario);
 
         JsonUtil ju = new JsonUtil();
 
