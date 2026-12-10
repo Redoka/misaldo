@@ -240,12 +240,7 @@ public class PeriodController {
             ps.setString(3, p.getNombre());
             ps.setDate(4, u.convertirFecha(p.getFechaInicio()));
             if (p.getFechaFin() != null && !p.getFechaFin().isBlank()) {
-                LocalDate fechaFin = LocalDate.parse(
-                        p.getFechaFin(),
-                        DateTimeFormatter.ofPattern("dd-MM-yyyy")
-                );
-
-                ps.setDate(5, java.sql.Date.valueOf(fechaFin));
+                ps.setDate(5, u.convertirFecha(p.getFechaFin()));
             } else {
                 ps.setNull(5, Types.DATE);
             }
