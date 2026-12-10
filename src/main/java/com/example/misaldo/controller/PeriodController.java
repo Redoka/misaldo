@@ -44,7 +44,7 @@ public class PeriodController {
     public List<budget> getPeriods(int idUsuario) {
         List<budget> l = new ArrayList();
         String sql = "SELECT " + fields + " FROM presupuesto p" + leftJoinType
-                + whereClausule 
+                + whereClausule
                 + "ORDER BY p.fecha_inicio DESC";
 
         //System.out.println("Consulta de Periodos ----> "  + sql);
@@ -135,12 +135,11 @@ public class PeriodController {
         return p;
     }
 
-    public float getPreviousPeriodId(int idUser, String fecha) {
+    public float getPreviousPeriodId(int idUser, String fecha, int idPresupuesto) {
 
-        String sql = "SELECT restante FROM presupuesto "
-                + "WHERE id_usuario = ? "
-                + "AND fecha_inicio < ? "
-                + "ORDER BY fecha_inicio DESC "
+        String sql = "SELECT restante FROM presupuesto \n"
+                + "WHERE id_usuario = ? AND fecha_inicio < ? AND id <> ? \n"
+                + "ORDER BY fecha_inicio DESC \n"
                 + "LIMIT 1";
 
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -151,6 +150,7 @@ public class PeriodController {
 
             ps.setInt(1, idUser);
             ps.setDate(2, java.sql.Date.valueOf(fechaConvertida));
+            ps.setInt(3, idPresupuesto);
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -167,11 +167,9 @@ public class PeriodController {
 
     public int getPreviousId(int idUser, String fecha) {
 
-        String sql = "SELECT id FROM presupuesto "
-                + "WHERE id_usuario = ? "
-                + "AND fecha_inicio < ? "
-                + "AND fecha_fin IS NULL "
-                + "ORDER BY fecha_inicio DESC "
+        String sql = "SELECT id FROM presupuesto \n"
+                + "WHERE id_usuario = ? AND fecha_inicio < ? AND fecha_fin IS NULL \n"
+                + "ORDER BY fecha_inicio DESC \n"
                 + "LIMIT 1";
 
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -260,11 +258,10 @@ public class PeriodController {
             // Campos calculados
             float ahorrado = (p.getIdSalario().getCantidad() * p.getPorcentajeAhorro()) / 100;
             float aGastar = p.getIdSalario().getCantidad() - ahorrado;
-            float restanteAnterior = 0;
-            if (p.getId() == 0) {
-                restanteAnterior = getPreviousPeriodId(p.getIdUsuario().getId(), p.getFechaInicio());
-            }
+            float restanteAnterior = getPreviousPeriodId(p.getIdUsuario().getId(), p.getFechaInicio(), p.getId());
+
             float restante = aGastar + restanteAnterior;
+
             if (p.getId() > 0) {
                 restante += getTotalTransactions(p.getId());
             }
@@ -282,7 +279,7 @@ public class PeriodController {
             }
 
             if (b && p.getId() > 0) {
-                actualizarPresupuestosPosteriores(p.getIdUsuario().getId(),p.getId());
+                actualizarPresupuestosPosteriores(p.getIdUsuario().getId(), p.getId());
             }
 
         } catch (SQLException e) {
