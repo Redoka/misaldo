@@ -91,9 +91,10 @@ public class TransactionController {
                 + "FROM transaccion t \n"
                 + "LEFT JOIN tipo_categoria tc ON tc.id_tipo = t.id_tipo \n"
                 + "INNER JOIN presupuesto p ON p.id = t.id_periodo \n"
-                + "WHERE p.id_usuario = ? AND t.id_periodo = ? \n";
+                + "WHERE p.id_usuario = ? AND t.id_periodo = ? \n"
+                + "ORDER BY t.fecha ASC";
 
-        System.out.println("Consulta de transacciones ----> " + sql);
+        //System.out.println("Consulta de transacciones ----> " + sql);
 
         try (Connection conn = dataSource.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
 
