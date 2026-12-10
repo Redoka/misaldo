@@ -86,9 +86,10 @@ public class TransactionController {
 
         List<Transaction> l = new ArrayList<>();
 
-        String sql = "SELECT t.id AS id_transaccion, t.id_periodo, t.id_categoria, tc.descripcion AS tipo_categoria, \n"
+        String sql = "SELECT t.id AS id_transaccion, t.id_periodo, t.id_categoria, c.nombre, \n"
                 + "t.descripcion AS descripcion_transaccion, t.cantidad, t.id_tipo, t.fecha, p.nombre AS nombre_presupuesto \n"
                 + "FROM transaccion t \n"
+                + "LEFT JOIN categoria c ON t.id_categoria = c.id \n"
                 + "LEFT JOIN tipo_categoria tc ON tc.id_tipo = t.id_tipo \n"
                 + "INNER JOIN presupuesto p ON p.id = t.id_periodo \n"
                 + "WHERE p.id_usuario = ? AND t.id_periodo = ? \n"
@@ -114,7 +115,7 @@ public class TransactionController {
 
                     t.setIdCategoria(new Category());
                     t.getIdCategoria().setId(rs.getInt("id_categoria"));
-                    t.getIdCategoria().setNombre(rs.getString("tipo_categoria"));
+                    t.getIdCategoria().setNombre(rs.getString("c.nombre"));
 
                     t.setDescripcion(rs.getString("descripcion_transaccion"));
                     t.setCantidad(rs.getFloat("cantidad"));
